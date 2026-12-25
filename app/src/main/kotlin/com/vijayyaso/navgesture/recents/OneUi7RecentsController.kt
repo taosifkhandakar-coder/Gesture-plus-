@@ -318,26 +318,28 @@ internal class OneUi7RecentsController(
         if (tasks.isEmpty() || ShizukuManager.refreshStatus() != ShizukuStatus.READY) return
         snapshotJob?.cancel()
         snapshotJob = scope.launch(Dispatchers.IO) {
-            // Let ActivityTaskManager finish pausing the previous foreground task and persist
-            // its native TaskSnapshot before querying the task snapshot cache.
+            // Give the previous foreground activity time to pause before asking WindowManager
+            // for a fresh native Recents snapshot; the persisted TaskSnapshot is the backup path.
             delay(TASK_SNAPSHOT_SETTLE_MS)
-            var permissionMessageShown = false
+            var snapshotMessageShown = false
             for ((index, record) in tasks.withIndex()) {
                 if (record.taskId < 0) continue
                 val highRes = index < VISIBLE_PRIORITY_COUNT
                 val snapshot = ShizukuManager.getTaskSnapshotBytes(service, record.taskId, highRes = highRes)
                 if (snapshot == null) {
                     val reason = ShizukuManager.getLastTaskSnapshotFailure()
-                    if (!permissionMessageShown && reason == ShizukuShellService.FAILURE_READ_FRAME_BUFFER) {
-                        permissionMessageShown = true
-                        withContext(Dispatchers.Main.immediate) {
-                            Toast.makeText(
-                                service,
-                                R.string.recents_native_snapshot_denied,
-                                Toast.LENGTH_LONG,
-                            ).show()
+                    if (!snapshotMessageShown && reason != null) {
+                        snapshotMessageShown = true
+                        val message = if (reason == ShizukuShellService.FAILURE_READ_FRAME_BUFFER) {
+                            R.string.recents_native_snapshot_denied
+                        } else {
+                            R.string.recents_native_snapshot_unavailable
                         }
-                        break
+                        Log.w(TAG, "Native preview unavailable for task=${record.taskId} pkg=${record.packageName}: $reason")
+                        withContext(Dispatchers.Main.immediate) {
+                            Toast.makeText(service, message, Toast.LENGTH_LONG).show()
+                        }
+                        if (reason == ShizukuShellService.FAILURE_READ_FRAME_BUFFER) break
                     }
                     continue
                 }
@@ -382,7 +384,7 @@ internal class OneUi7RecentsController(
     private companion object {
         const val TAG = "NavGesture"
         const val VISIBLE_PRIORITY_COUNT = 5
-        const val TASK_SNAPSHOT_SETTLE_MS = 140L
+        const val TASK_SNAPSHOT_SETTLE_MS = 280L
         const val SPLIT_SCREEN_RESTORE_DELAY_MS = 320L
     }
 }

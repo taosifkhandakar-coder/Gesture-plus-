@@ -202,29 +202,44 @@ class ShizukuShellService() : IShellUserService.Stub() {
     }
 
     /**
-     * Fetches Android's native `TaskSnapshot` keyed strictly by [taskId], safely converts its
-     * `HardwareBuffer` into compact high-quality JPEG bytes inside the shell process, closes the
-     * native buffer immediately, and returns the bytes in a [Bundle] (immune to cross-UID
-     * `HardwareBuffer` parceling and GPU driver crashes).
+     * Fetches an Android-native Recents preview for [taskId].
+     *
+     * Android 16's WindowManagerService.snapshotTaskForRecents() is tried first: AOSP implements
+     * it with TaskSnapshotController.captureSnapshot(), which is the same native task-snapshot
+     * pipeline used by Recents and can create a fresh snapshot for the task. If the task has no
+     * capturable surface (common for older background tasks), we then read the cached native
+     * IActivityTaskManager TaskSnapshot. Neither path uses a display screenshot, MediaProjection,
+     * Accessibility capture, or a generated placeholder.
      */
     @SuppressLint("PrivateApi")
     override fun getTaskSnapshotBundle(taskId: Int, highRes: Boolean): Bundle? {
         if (taskId < 0) return null
         if (snapshotPermissionDenied) return snapshotFailureBundle()
         return try {
-            val atm = resolveActivityTaskManager() ?: return null
-            val snapshot = invokeGetTaskSnapshot(atm, taskId, isLowRes = !highRes) ?: return null
-            val buffer = readHardwareBuffer(snapshot) ?: return null
+            // A fresh native Recents capture prevents an empty cache for the app just backgrounded.
+            val freshBitmap = invokeSnapshotTaskForRecents(taskId)
+            if (freshBitmap != null) {
+                Log.d(TAG, "snapshotTaskForRecents($taskId) returned ${freshBitmap.width}x${freshBitmap.height}")
+                val freshJpeg = encodeBitmapToJpeg(freshBitmap, highRes)
+                if (freshJpeg != null) return snapshotBundle(freshJpeg)
+                Log.w(TAG, "Fresh native snapshot for task=$taskId could not be encoded; trying cached native snapshot")
+            } else {
+                Log.d(TAG, "snapshotTaskForRecents($taskId) returned null; trying cached native snapshot")
+            }
+
+            // Native cache route for tasks that no longer have an attached/capturable surface.
+            val atm = resolveActivityTaskManager()
+                ?: return snapshotFailureBundle(FAILURE_ACTIVITY_TASK_MANAGER_UNAVAILABLE)
+            val snapshot = invokeGetTaskSnapshot(atm, taskId, isLowRes = !highRes)
+                ?: return snapshotFailureBundle(FAILURE_TASK_SNAPSHOT_UNAVAILABLE)
+            val buffer = readHardwareBuffer(snapshot)
+                ?: return snapshotFailureBundle(FAILURE_HARDWARE_BUFFER_UNAVAILABLE)
             val colorSpace = invokeNoArg(snapshot, "getColorSpace") as? ColorSpace
             val orientation = invokeNoArg(snapshot, "getOrientation") as? Int ?: 0
             val rotation = invokeNoArg(snapshot, "getRotation") as? Int ?: 0
-            val jpegBytes = encodeBufferToJpeg(buffer, colorSpace, highRes) ?: return null
-
-            Bundle().apply {
-                putByteArray(KEY_JPEG_BYTES, jpegBytes)
-                putInt(KEY_ORIENTATION, orientation)
-                putInt(KEY_ROTATION, rotation)
-            }
+            val jpegBytes = encodeBufferToJpeg(buffer, colorSpace, highRes)
+                ?: return snapshotFailureBundle(FAILURE_SNAPSHOT_ENCODING_FAILED)
+            snapshotBundle(jpegBytes, orientation, rotation)
         } catch (throwable: Throwable) {
             val root = (throwable as? InvocationTargetException)?.targetException ?: throwable
             if (root is SecurityException) {
@@ -238,8 +253,87 @@ class ShizukuShellService() : IShellUserService.Stub() {
         }
     }
 
-    private fun snapshotFailureBundle(): Bundle = Bundle().apply {
-        putString(KEY_FAILURE_REASON, FAILURE_READ_FRAME_BUFFER)
+    private fun snapshotBundle(bytes: ByteArray, orientation: Int = 0, rotation: Int = 0): Bundle =
+        Bundle().apply {
+            putByteArray(KEY_JPEG_BYTES, bytes)
+            putInt(KEY_ORIENTATION, orientation)
+            putInt(KEY_ROTATION, rotation)
+        }
+
+    /** Calls the same native snapshot entry point used by Android Recents on Android 16. */
+    @SuppressLint("PrivateApi")
+    private fun invokeSnapshotTaskForRecents(taskId: Int): Bitmap? {
+        val wm = resolveWindowManager() ?: run {
+            Log.w(TAG, "WindowManager Binder unavailable for native Recents snapshot")
+            return null
+        }
+        val method = wm.javaClass.methods.firstOrNull {
+            it.name == "snapshotTaskForRecents" && it.parameterTypes.size == 1 &&
+                it.parameterTypes[0] == Int::class.javaPrimitiveType
+        } ?: run {
+            Log.w(TAG, "WindowManager does not expose snapshotTaskForRecents(int) on this build")
+            return null
+        }
+        return method.invoke(wm, taskId) as? Bitmap
+    }
+
+    @SuppressLint("PrivateApi")
+    private fun resolveWindowManager(): Any? {
+        runCatching {
+            val global = Class.forName("android.view.WindowManagerGlobal")
+            val getService = global.getDeclaredMethod("getWindowManagerService").apply {
+                isAccessible = true
+            }
+            getService.invoke(null)?.let { return it }
+        }
+        return runCatching {
+            val serviceManager = Class.forName("android.os.ServiceManager")
+            val binder = serviceManager.getMethod("getService", String::class.java)
+                .invoke(null, "window") as? IBinder ?: return@runCatching null
+            val stub = Class.forName("android.view.IWindowManager\$Stub")
+            stub.getMethod("asInterface", IBinder::class.java).invoke(null, binder)
+        }.getOrNull()
+    }
+
+    /** Copies the native TaskSnapshot bitmap to software memory and encodes it for Shizuku IPC. */
+    private fun encodeBitmapToJpeg(bitmap: Bitmap, highRes: Boolean): ByteArray? {
+        var software: Bitmap? = null
+        var scaled: Bitmap? = null
+        try {
+            if (bitmap.isRecycled || bitmap.width <= 0 || bitmap.height <= 0) return null
+            val source = bitmap.copy(Bitmap.Config.ARGB_8888, false) ?: return null
+            software = source
+            val maxDim = if (highRes) SNAPSHOT_MAX_DIM_HIGH else SNAPSHOT_MAX_DIM_LOW
+            val scale = (maxDim.toFloat() / max(source.width, source.height).toFloat())
+                .coerceAtMost(1f)
+            val targetW = (source.width * scale).roundToInt().coerceAtLeast(1)
+            val targetH = (source.height * scale).roundToInt().coerceAtLeast(1)
+            val outputBitmap = if (targetW == source.width && targetH == source.height) {
+                source
+            } else {
+                Bitmap.createScaledBitmap(source, targetW, targetH, true)
+            }
+            scaled = outputBitmap
+            val out = ByteArrayOutputStream(64 * 1024)
+            val quality = if (highRes) 88 else 78
+            if (!outputBitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)) return null
+            if (out.size() > MAX_BINDER_JPEG_BYTES) {
+                out.reset()
+                outputBitmap.compress(Bitmap.CompressFormat.JPEG, 70, out)
+            }
+            return out.toByteArray().takeIf { it.isNotEmpty() && it.size <= MAX_BINDER_JPEG_BYTES }
+        } catch (throwable: Throwable) {
+            Log.d(TAG, "encodeBitmapToJpeg failed: ${throwable.javaClass.simpleName}: ${throwable.message}")
+            return null
+        } finally {
+            if (scaled != null && scaled !== software && !scaled.isRecycled) scaled.recycle()
+            if (software != null && !software.isRecycled) software.recycle()
+            runCatching { if (!bitmap.isRecycled) bitmap.recycle() }
+        }
+    }
+
+    private fun snapshotFailureBundle(reason: String = FAILURE_READ_FRAME_BUFFER): Bundle = Bundle().apply {
+        putString(KEY_FAILURE_REASON, reason)
     }
 
     private fun encodeBufferToJpeg(
@@ -708,6 +802,10 @@ class ShizukuShellService() : IShellUserService.Stub() {
         const val KEY_JPEG_BYTES = "jpegBytes"
         const val KEY_FAILURE_REASON = "failureReason"
         const val FAILURE_READ_FRAME_BUFFER = "READ_FRAME_BUFFER denied"
+        const val FAILURE_ACTIVITY_TASK_MANAGER_UNAVAILABLE = "ActivityTaskManager unavailable"
+        const val FAILURE_TASK_SNAPSHOT_UNAVAILABLE = "No native task snapshot returned"
+        const val FAILURE_HARDWARE_BUFFER_UNAVAILABLE = "Native snapshot has no hardware buffer"
+        const val FAILURE_SNAPSHOT_ENCODING_FAILED = "Native snapshot encoding failed"
         const val KEY_BUFFER = "buffer"
         const val KEY_COLOR_SPACE_ID = "colorSpaceId"
         const val KEY_ORIENTATION = "orientation"

@@ -477,6 +477,7 @@
     <string name="switcher_drop_floating">Release to float</string>
     <string name="recents_shizuku_required">Start Shizuku and grant NavGesture permission to use One UI Recent Apps.</string>
     <string name="recents_native_snapshot_denied">Android blocked native app previews for Shizuku. No screenshot fallback is used.</string>
+    <string name="recents_native_snapshot_unavailable">Android did not return a native task preview. Check the NavGesture diagnostic log for the reason.</string>
     <string name="recents_close_all">Close all</string>
     <string name="recents_app_info">App info</string>
     <string name="recents_floating_window">Floating window</string>
