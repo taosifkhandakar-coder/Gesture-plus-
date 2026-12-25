@@ -204,53 +204,104 @@ class ShizukuShellService() : IShellUserService.Stub() {
     /**
      * Fetches an Android-native Recents preview for [taskId].
      *
-     * Android 16's WindowManagerService.snapshotTaskForRecents() is tried first: AOSP implements
-     * it with TaskSnapshotController.captureSnapshot(), which is the same native task-snapshot
-     * pipeline used by Recents and can create a fresh snapshot for the task. If the task has no
-     * capturable surface (common for older background tasks), we then read the cached native
-     * IActivityTaskManager TaskSnapshot. Neither path uses a display screenshot, MediaProjection,
-     * Accessibility capture, or a generated placeholder.
+     * WindowManager.snapshotTaskForRecents() is tried first, followed by ActivityTaskManager's
+     * cached getTaskSnapshot() and explicit takeTaskSnapshot() paths. All three return Android
+     * TaskSnapshot content and remain subject to READ_FRAME_BUFFER and system snapshot policy.
+     * No display screenshot, MediaProjection, Accessibility capture, or generated placeholder is used.
      */
     @SuppressLint("PrivateApi")
     override fun getTaskSnapshotBundle(taskId: Int, highRes: Boolean): Bundle? {
-        if (taskId < 0) return null
-        if (snapshotPermissionDenied) return snapshotFailureBundle()
+        if (taskId < 0) return snapshotFailureBundle("Invalid task ID: $taskId")
+        if (snapshotPermissionDenied) return snapshotFailureBundle(FAILURE_READ_FRAME_BUFFER)
+
+        var stage = "resolve_window_manager"
+        val attempts = mutableListOf<String>()
         return try {
-            // A fresh native Recents capture prevents an empty cache for the app just backgrounded.
+            // First use WindowManager's own Recents snapshot path. It returns a Bitmap directly.
+            stage = "snapshotTaskForRecents"
             val freshBitmap = invokeSnapshotTaskForRecents(taskId)
             if (freshBitmap != null) {
-                Log.d(TAG, "snapshotTaskForRecents($taskId) returned ${freshBitmap.width}x${freshBitmap.height}")
+                stage = "encode_snapshotTaskForRecents_bitmap"
                 val freshJpeg = encodeBitmapToJpeg(freshBitmap, highRes)
-                if (freshJpeg != null) return snapshotBundle(freshJpeg)
-                Log.w(TAG, "Fresh native snapshot for task=$taskId could not be encoded; trying cached native snapshot")
+                if (freshJpeg != null) {
+                    Log.d(TAG, "snapshotTaskForRecents($taskId) returned a usable native preview")
+                    return snapshotBundle(freshJpeg)
+                }
+                attempts += "snapshotTaskForRecents returned a Bitmap but JPEG encoding failed"
             } else {
-                Log.d(TAG, "snapshotTaskForRecents($taskId) returned null; trying cached native snapshot")
+                attempts += "snapshotTaskForRecents returned null or is unavailable"
             }
 
-            // Native cache route for tasks that no longer have an attached/capturable surface.
             val atm = resolveActivityTaskManager()
-                ?: return snapshotFailureBundle(FAILURE_ACTIVITY_TASK_MANAGER_UNAVAILABLE)
-            val snapshot = invokeGetTaskSnapshot(atm, taskId, isLowRes = !highRes)
-                ?: return snapshotFailureBundle(FAILURE_TASK_SNAPSHOT_UNAVAILABLE)
-            val buffer = readHardwareBuffer(snapshot)
-                ?: return snapshotFailureBundle(FAILURE_HARDWARE_BUFFER_UNAVAILABLE)
-            val colorSpace = invokeNoArg(snapshot, "getColorSpace") as? ColorSpace
-            val orientation = invokeNoArg(snapshot, "getOrientation") as? Int ?: 0
-            val rotation = invokeNoArg(snapshot, "getRotation") as? Int ?: 0
-            val jpegBytes = encodeBufferToJpeg(buffer, colorSpace, highRes)
-                ?: return snapshotFailureBundle(FAILURE_SNAPSHOT_ENCODING_FAILED)
-            snapshotBundle(jpegBytes, orientation, rotation)
+                ?: return snapshotFailureBundle("${attempts.joinToString("; ")}; ActivityTaskManager unavailable")
+
+            // Then read the Android-owned cached TaskSnapshot (including disk-restored snapshots).
+            stage = "getTaskSnapshot"
+            val cachedSnapshot = invokeGetTaskSnapshot(atm, taskId, isLowRes = !highRes)
+            if (cachedSnapshot != null) {
+                val cachedJpeg = encodeTaskSnapshotToJpeg(cachedSnapshot, highRes)
+                if (cachedJpeg != null) {
+                    Log.d(TAG, "getTaskSnapshot($taskId) returned a usable native preview")
+                    val colorOrientation = invokeNoArg(cachedSnapshot, "getOrientation") as? Int ?: 0
+                    val colorRotation = invokeNoArg(cachedSnapshot, "getRotation") as? Int ?: 0
+                    return snapshotBundle(cachedJpeg, colorOrientation, colorRotation)
+                }
+                attempts += "getTaskSnapshot returned an object but its HardwareBuffer could not be encoded"
+            } else {
+                attempts += "getTaskSnapshot returned null or no compatible method was available"
+            }
+
+            // Android 17 exposes takeTaskSnapshot(taskId, updateCache). This explicitly requests
+            // a fresh TaskSnapshot; updateCache=false asks AOSP for real content without persisting it.
+            stage = "takeTaskSnapshot"
+            val freshTaskSnapshot = invokeTakeTaskSnapshot(atm, taskId)
+            if (freshTaskSnapshot != null) {
+                val freshJpeg = encodeTaskSnapshotToJpeg(freshTaskSnapshot, highRes)
+                if (freshJpeg != null) {
+                    Log.d(TAG, "takeTaskSnapshot($taskId) returned a usable native preview")
+                    val orientation = invokeNoArg(freshTaskSnapshot, "getOrientation") as? Int ?: 0
+                    val rotation = invokeNoArg(freshTaskSnapshot, "getRotation") as? Int ?: 0
+                    return snapshotBundle(freshJpeg, orientation, rotation)
+                }
+                attempts += "takeTaskSnapshot returned an object but its HardwareBuffer could not be encoded"
+            } else {
+                attempts += "takeTaskSnapshot returned null or no compatible method was available"
+            }
+
+            val detail = attempts.joinToString("; ").take(MAX_FAILURE_DETAIL_CHARS)
+            Log.w(TAG, "Native preview unavailable for task=$taskId: $detail")
+            snapshotFailureBundle(detail.ifBlank { FAILURE_TASK_SNAPSHOT_UNAVAILABLE })
         } catch (throwable: Throwable) {
-            val root = (throwable as? InvocationTargetException)?.targetException ?: throwable
+            val root = unwrapSnapshotFailure(throwable)
             if (root is SecurityException) {
                 snapshotPermissionDenied = true
-                Log.w(TAG, "Native TaskSnapshot blocked by READ_FRAME_BUFFER permission; no preview fallback is used")
-                snapshotFailureBundle()
+                Log.w(TAG, "Native TaskSnapshot blocked by READ_FRAME_BUFFER permission at $stage", root)
+                snapshotFailureBundle(FAILURE_READ_FRAME_BUFFER)
             } else {
-                Log.d(TAG, "getTaskSnapshotBundle($taskId) failed: ${root.javaClass.simpleName}: ${root.message}")
-                null
+                val detail = "stage=$stage ${root.javaClass.simpleName}: ${root.message ?: "no detail"}"
+                Log.w(TAG, "getTaskSnapshotBundle($taskId) failed: $detail", root)
+                snapshotFailureBundle(detail.take(MAX_FAILURE_DETAIL_CHARS))
             }
         }
+    }
+
+    private fun encodeTaskSnapshotToJpeg(snapshot: Any, highRes: Boolean): ByteArray? {
+        val buffer = readHardwareBuffer(snapshot) ?: return null
+        val colorSpace = invokeNoArg(snapshot, "getColorSpace") as? ColorSpace
+        return encodeBufferToJpeg(buffer, colorSpace, highRes)
+    }
+
+    private fun unwrapSnapshotFailure(throwable: Throwable): Throwable {
+        var current = throwable
+        val seen = HashSet<Throwable>()
+        while (seen.add(current)) {
+            val next = when (current) {
+                is InvocationTargetException -> current.targetException
+                else -> current.cause?.takeIf { it is SecurityException }
+            } ?: break
+            current = next
+        }
+        return current
     }
 
     private fun snapshotBundle(bytes: ByteArray, orientation: Int = 0, rotation: Int = 0): Bundle =
@@ -260,7 +311,7 @@ class ShizukuShellService() : IShellUserService.Stub() {
             putInt(KEY_ROTATION, rotation)
         }
 
-    /** Calls the same native snapshot entry point used by Android Recents on Android 16. */
+    /** Calls WindowManager's native Recents snapshot entry point (present in Android 17 AOSP). */
     @SuppressLint("PrivateApi")
     private fun invokeSnapshotTaskForRecents(taskId: Int): Bitmap? {
         val wm = resolveWindowManager() ?: run {
@@ -642,7 +693,7 @@ class ShizukuShellService() : IShellUserService.Stub() {
 
     private fun invokeGetTaskSnapshot(atm: Any, taskId: Int, isLowRes: Boolean): Any? {
         val methods = atm.javaClass.methods.filter { it.name == "getTaskSnapshot" }
-        // Android 14-16: getTaskSnapshot(int taskId, boolean isLowResolution, boolean takeSnapshotIfNeeded)
+        // Android 17 exposes (int, boolean); some Android 14-16 builds expose the 3-arg variant.
         val threeArg = methods.firstOrNull {
             it.parameterTypes.size == 3 &&
                 it.parameterTypes[0] == Int::class.javaPrimitiveType &&
@@ -650,23 +701,55 @@ class ShizukuShellService() : IShellUserService.Stub() {
                 it.parameterTypes[2] == Boolean::class.javaPrimitiveType
         }
         if (threeArg != null) {
-            runCatching { threeArg.invoke(atm, taskId, isLowRes, false) }.getOrNull()?.let { return it }
-            runCatching { threeArg.invoke(atm, taskId, !isLowRes, false) }.getOrNull()?.let { return it }
+            invokeSnapshotMethod(atm, threeArg, taskId, isLowRes, false)?.let { return it }
+            invokeSnapshotMethod(atm, threeArg, taskId, !isLowRes, false)?.let { return it }
             if (!isLowRes) {
-                runCatching { threeArg.invoke(atm, taskId, false, true) }.getOrNull()?.let { return it }
+                invokeSnapshotMethod(atm, threeArg, taskId, false, true)?.let { return it }
             }
         }
-        // Android 10-13: getTaskSnapshot(int taskId, boolean isLowResolution)
+
         val twoArg = methods.firstOrNull {
             it.parameterTypes.size == 2 &&
                 it.parameterTypes[0] == Int::class.javaPrimitiveType &&
                 it.parameterTypes[1] == Boolean::class.javaPrimitiveType
         }
         if (twoArg != null) {
-            runCatching { twoArg.invoke(atm, taskId, isLowRes) }.getOrNull()?.let { return it }
-            runCatching { twoArg.invoke(atm, taskId, !isLowRes) }.getOrNull()?.let { return it }
+            invokeSnapshotMethod(atm, twoArg, taskId, isLowRes)?.let { return it }
+            invokeSnapshotMethod(atm, twoArg, taskId, !isLowRes)?.let { return it }
         }
         return null
+    }
+
+    /** Android 17's explicit fresh-snapshot API; all calls remain subject to system permissions. */
+    private fun invokeTakeTaskSnapshot(atm: Any, taskId: Int): Any? {
+        val methods = atm.javaClass.methods.filter { it.name == "takeTaskSnapshot" }
+        val twoArg = methods.firstOrNull {
+            it.parameterTypes.size == 2 &&
+                it.parameterTypes[0] == Int::class.javaPrimitiveType &&
+                it.parameterTypes[1] == Boolean::class.javaPrimitiveType
+        }
+        if (twoArg != null) {
+            // updateCache=false requests a real-content snapshot without updating the persisted cache.
+            invokeSnapshotMethod(atm, twoArg, taskId, false)?.let { return it }
+            invokeSnapshotMethod(atm, twoArg, taskId, true)?.let { return it }
+        }
+        val oneArg = methods.firstOrNull {
+            it.parameterTypes.size == 1 && it.parameterTypes[0] == Int::class.javaPrimitiveType
+        }
+        if (oneArg != null) invokeSnapshotMethod(atm, oneArg, taskId)?.let { return it }
+        return null
+    }
+
+    /** Do not swallow SecurityException: callers need to distinguish permission denial from no snapshot. */
+    private fun invokeSnapshotMethod(target: Any, method: java.lang.reflect.Method, vararg args: Any): Any? {
+        return try {
+            method.invoke(target, *args)
+        } catch (throwable: Throwable) {
+            val root = unwrapSnapshotFailure(throwable)
+            if (root is SecurityException) throw root
+            Log.d(TAG, "${method.name} invocation failed: ${root.javaClass.simpleName}: ${root.message}")
+            null
+        }
     }
 
     private fun readHardwareBuffer(snapshot: Any): HardwareBuffer? {
@@ -806,6 +889,7 @@ class ShizukuShellService() : IShellUserService.Stub() {
         const val FAILURE_TASK_SNAPSHOT_UNAVAILABLE = "No native task snapshot returned"
         const val FAILURE_HARDWARE_BUFFER_UNAVAILABLE = "Native snapshot has no hardware buffer"
         const val FAILURE_SNAPSHOT_ENCODING_FAILED = "Native snapshot encoding failed"
+        private const val MAX_FAILURE_DETAIL_CHARS = 700
         const val KEY_BUFFER = "buffer"
         const val KEY_COLOR_SPACE_ID = "colorSpaceId"
         const val KEY_ORIENTATION = "orientation"

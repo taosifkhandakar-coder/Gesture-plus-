@@ -336,6 +336,11 @@ internal class OneUi7RecentsController(
                             R.string.recents_native_snapshot_unavailable
                         }
                         Log.w(TAG, "Native preview unavailable for task=${record.taskId} pkg=${record.packageName}: $reason")
+                        FailureLog.record(
+                            service,
+                            "OneUi7Recents.nativeSnapshot",
+                            IllegalStateException("taskId=${record.taskId} package=${record.packageName} reason=$reason"),
+                        )
                         withContext(Dispatchers.Main.immediate) {
                             Toast.makeText(service, message, Toast.LENGTH_LONG).show()
                         }
