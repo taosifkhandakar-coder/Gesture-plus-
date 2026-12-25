@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026  Henrique Almeida <me@h3nc4.com>
+
+  This file is part of HyperGesture.
+
+  This program is free software: you can redistribute it and/or modify
+  it under the terms of the GNU General Public License as published by
+  the Free Software Foundation, either version 3 of the License, or
+  (at your option) any later version.
+
+  This program is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU General Public License for more details.
+
+  You should have received a copy of the GNU General Public License
+  along with this program.  If not, see <https://www.gnu.org/licenses/>.
+-->
+<!-- NavGesture's fluid n mark, inset to stay inside adaptive launcher masks. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.074"
+        android:scaleY="0.074"
+        android:translateX="7.602"
+        android:translateY="7.602">
+        <path
+            android:fillColor="#FFFDFA"
+            android:pathData="M263,527 C263,402 366,301 511,301 C650,301 723,374 750,501 C769,591 776,641 856,686 C886,703 921,711 950,738 C983,767 1000,793 1000,822 C1000,891 945,940 879,940 C804,940 762,886 741,809 C723,743 722,670 700,602 C673,518 624,467 556,467 C492,467 442,515 442,577 L442,837 C442,894 407,935 353,935 C300,935 263,894 263,843 Z" />
+    </group>
+</vector>

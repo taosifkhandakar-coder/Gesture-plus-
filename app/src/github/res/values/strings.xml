@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026  Vijayyaso
+
+  This file is part of HyperGesture.
+
+  This program is free software: you can redistribute it and/or modify
+  it under the terms of the GNU General Public License as published by
+  the Free Software Foundation, either version 3 of the License, or
+  (at your option) any later version.
+
+  This program is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU General Public License for more details.
+
+  You should have received a copy of the GNU General Public License
+  along with this program.  If not, see <https://www.gnu.org/licenses/>.
+-->
+<!-- Strings for the github build only: the update check (its only network use), and the
+     service description, which names that check. The play build words it without. -->
+<resources>
+    <string name="accessibility_service_description">Recognises swipes from the screen edges and performs Back, Home and Recents. The service is for navigation alone, and it doesn\'t read screen content or keystrokes or send anything off your device. The app itself contacts GitHub only if you turn on its update check.</string>
+
+    <!-- Update check. Off by default, and the only code that touches the network. -->
+    <string name="update_switch">Check for updates</string>
+    <string name="update_switch_body">Asks GitHub for the latest release once a day as you open the app.</string>
+    <string name="update_summary_up_to_date">Up to date</string>
+    <string name="update_summary_available">Update available (%1$s)</string>
+    <string name="update_summary_checking">Checking…</string>
+    <string name="update_summary_no_network">No connection</string>
+    <string name="update_summary_rate_limited">GitHub is limiting requests</string>
+    <string name="update_summary_http_error">GitHub answered HTTP %1$d</string>
+    <string name="update_summary_bad_response">Unreadable answer from GitHub</string>
+    <string name="update_summary_no_apk">%1$s has no APK yet</string>
+    <string name="update_summary_nothing_published">No release yet</string>
+    <string name="update_summary_unreadable_version">Could not compare versions</string>
+    <string name="update_summary_check_failed">Check failed</string>
+    <string name="update_status">Latest release</string>
+    <string name="update_not_checked">Not checked yet</string>
+    <string name="update_check_now">Check now</string>
+    <string name="update_download_install">Download and install</string>
+    <string name="update_allow_installs">Allow installs</string>
+    <string name="update_last_checked">Last checked %1$s</string>
+    <string name="update_checking">Asking GitHub for the newest release…</string>
+    <string name="update_up_to_date">Up to date. You have %1$s and the newest release is %2$s.</string>
+    <string name="update_available">%1$s is available. You have %2$s.</string>
+    <string name="update_no_apk">Release %1$s has no APK attached, so there is nothing to install yet.</string>
+    <string name="update_nothing_published">GitHub doesn\'t list a published release yet.</string>
+    <string name="update_unreadable_version">Could not compare versions, because %1$s is not a version number.</string>
+    <string name="update_no_network">Could not reach GitHub (%1$s). Check the connection and try again.</string>
+    <string name="update_rate_limited">GitHub is limiting requests from this network. Try again later.</string>
+    <string name="update_rate_limited_until">GitHub is limiting requests from this network. Try again after %1$s.</string>
+    <string name="update_http_error">GitHub answered with HTTP %1$d. Try again later.</string>
+    <string name="update_bad_response">GitHub sent an answer this app could not read (%1$s).</string>
+    <string name="update_downloading">Downloading %1$s…</string>
+    <string name="update_permission_needed">Android needs your permission before NavGesture can install an update. Allow it, come back here, and the download starts.</string>
+    <string name="update_confirming">Confirm the update in the system prompt.</string>
+    <string name="update_checksum_mismatch">The download did not match the checksum GitHub published, so it was deleted and nothing was installed.</string>
+    <string name="update_blocked_host">The download was redirected to %1$s, which is not a GitHub host, so it was stopped.</string>
+    <string name="update_download_failed">The download failed (%1$s). Try again.</string>
+    <string name="update_check_failed">The check failed (%1$s). Try again.</string>
+    <string name="update_unverified">GitHub published no checksum for this APK, so it could not be verified and nothing was installed.</string>
+    <string name="update_install_failed">The update did not install (%1$s).</string>
+    <string name="update_signature_conflict">Android refused the update, because it is signed with a different key from this copy (%1$s).</string>
+    <string name="update_declined">The update was cancelled in the system prompt, and this copy stays as it was.</string>
+    <string name="update_installed">Update installed.</string>
+
+    <!-- About: a link to support the developer. Google Play forbids sending users to pay
+         outside Play, so only this build has the row. -->
+    <string name="support_title">Buy me a coffee</string>
+    <string name="support_body">If NavGesture helps you, you can support its developer.</string>
+    <string name="url_support" translatable="false">https://buymeacoffee.com/vijayyaso</string>
+
+    <!-- The disclosure, github wording: only this build has bank pause. -->
+    <string name="disclosure_reads_body">Only where and when you touch inside thin strips along the left, right and bottom edges of the screen. If you pick bank apps, it also learns when one of them opens, and which app is in front while a bank pause lasts (app names only).</string>
+
+    <!-- Bank pause notifications, from the github-only watcher. -->
+    <string name="bank_pause_channel">Bank pause</string>
+    <string name="bank_pause_a_bank_app">a bank app</string>
+    <string name="bank_pause_title">Gestures paused for %1$s</string>
+    <string name="bank_pause_text">Your phone\'s own navigation works meanwhile. Gestures come back a few seconds after you leave the app.</string>
+    <string name="bank_pause_resume_now">Resume now</string>
+    <string name="bank_pause_failed_title">Gestures could not come back</string>
+    <string name="bank_pause_failed_text">NavGesture could not switch itself back on. Tap to open it and turn gestures on again.</string>
+    <!-- App shortcuts in the corner picker: this build can also list the shortcuts apps add while
+         running, after a one-time grant from a computer. -->
+    <string name="corner_app_shortcuts_body">The actions an app offers when you long-press its icon. Apps that keep a shortcut private cannot be shown here.</string>
+    <string name="runtime_shortcuts_title">More app shortcuts</string>
+    <string name="runtime_shortcuts_needs_grant">Shortcuts that apps add while running, like GPay \"Scan any QR code\", show here after a one-time step. Turn on USB debugging (Security settings) in Developer options, then run from a computer:\n%1$s</string>
+    <string name="runtime_shortcuts_needs_usage">Shortcuts that apps add while running also need Usage access for NavGesture.</string>
+    <string name="action_copy_commands">Copy commands</string>
+</resources>

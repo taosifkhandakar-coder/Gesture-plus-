@@ -1,0 +1,507 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026  Henrique Almeida <me@h3nc4.com>
+  Copyright (C) 2026  Victor Eduardo (@victoresidoro)
+
+  This file is part of HyperGesture.
+
+  This program is free software: you can redistribute it and/or modify
+  it under the terms of the GNU General Public License as published by
+  the Free Software Foundation, either version 3 of the License, or
+  (at your option) any later version.
+
+  This program is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU General Public License for more details.
+
+  You should have received a copy of the GNU General Public License
+  along with this program.  If not, see <https://www.gnu.org/licenses/>.
+-->
+<resources>
+    <string name="app_name">NavGesture</string>
+
+    <!-- Shown by the system in the accessibility settings list. -->
+    <string name="accessibility_service_description">Recognises swipes from the screen edges and performs Back, Home and Recents. The service is for navigation alone, and it doesn\'t read screen content or keystrokes or send anything off your device.</string>
+    <string name="accessibility_service_summary">Edge gesture navigation</string>
+
+    <!-- Status, the first thing on home. The tile reuses the two short ones. -->
+    <string name="status_active">Active</string>
+    <string name="status_inactive">Not running</string>
+    <string name="status_off">Gestures are off</string>
+    <string name="status_off_body">Turn NavGesture on in Accessibility to start.</string>
+    <string name="status_restricted_hint">Switch greyed out? Allow restricted settings in App info first.</string>
+    <string name="status_stopped">Gestures stopped</string>
+    <string name="status_stopped_body">The switch is on, but the service is not running. Turn it off and on again.</string>
+    <string name="status_bar_stuck_hint">The phone\'s own gesture bar is still hidden, and NavGesture lost the permission to show it. Open navigation settings to bring it back.</string>
+    <string name="status_working">Gestures are on</string>
+    <!-- The working body joins these parts with commas, for example "Back from the sides, Home and Recents from the bottom." -->
+    <string name="status_part_sides">%1$s from the sides</string>
+    <string name="status_part_left">%1$s from the left side</string>
+    <string name="status_part_right">%1$s from the right side</string>
+    <string name="status_part_bottom">%1$s from the bottom</string>
+    <string name="status_working_body_none">No swipe is set.</string>
+    <string name="action_turn_on">Turn on</string>
+    <string name="status_switch">Gestures on or off</string>
+    <string name="action_fix">Fix</string>
+
+    <!-- Setup checklist. -->
+    <string name="section_setup">Setup</string>
+    <plurals name="setup_progress">
+        <item quantity="one">Setup, %1$d of %2$d done</item>
+        <item quantity="other">Setup, %1$d of %2$d done</item>
+    </plurals>
+    <plurals name="setup_recommended_left">
+        <item quantity="one">%1$d recommended step left</item>
+        <item quantity="other">%1$d recommended steps left</item>
+    </plurals>
+    <string name="setup_group_required">Required</string>
+    <string name="setup_group_recommended">Recommended</string>
+    <string name="setup_footer_hyperos">HyperOS stops background apps it does not know. These steps keep NavGesture running.</string>
+    <string name="setup_footer">These steps keep NavGesture running.</string>
+    <string name="chip_done">Done</string>
+    <string name="chip_to_do">To do</string>
+    <string name="chip_check">Check</string>
+    <string name="chip_locked">Locked</string>
+    <string name="chip_unavailable">Not available</string>
+    <string name="action_i_did_it">I did it</string>
+    <string name="step_confirmed">Marked done by you</string>
+    <string name="action_undo">Undo</string>
+    <string name="step_waits_on_accessibility">Turn on accessibility first</string>
+    <string name="step_waits_on_tile">Add the tile first</string>
+    <string name="step_restricted">Allow restricted settings</string>
+    <string name="step_restricted_body">In App info, open the menu and allow restricted settings. The Accessibility switch is greyed out until then.</string>
+    <string name="step_accessibility">Turn on accessibility</string>
+    <string name="step_accessibility_body">Needed for every gesture</string>
+    <string name="step_accessibility_stopped">On, but stopped</string>
+    <string name="step_accessibility_done">On and running</string>
+    <string name="step_battery">Battery: no restrictions</string>
+    <string name="step_battery_body">Set Power or Battery to No restrictions in App info.</string>
+    <string name="step_autostart">Autostart</string>
+    <string name="step_autostart_body">Lets HyperOS start the gestures again after a reboot.</string>
+    <string name="action_open_autostart">Autostart</string>
+    <string name="action_open_app_info">App info</string>
+
+    <!-- Capability 2: the HyperOS navigation integration. -->
+    <string name="step_navigation_bar">Hide navigation bar</string>
+    <string name="step_navigation_bar_body">Reclaims its screen space. Gestures work either way.</string>
+    <string name="step_navigation_bar_done">Hidden</string>
+    <string name="status_navigation_unavailable_body">This device offers no way for an app to change the navigation bar. Your gestures work regardless.</string>
+    <string name="action_open_navigation_settings">Open navigation settings</string>
+    <string name="outcome_launched">Opened navigation settings. Choose gesture navigation to hide the bar.</string>
+    <string name="outcome_unsupported">Not supported on this device. This is a platform restriction, not a NavGesture problem.</string>
+    <string name="outcome_failed">Could not open the screen: %1$s</string>
+
+    <!-- Control Center tile. -->
+    <string name="step_tile">Control Center tile</string>
+    <string name="step_tile_body">Your way back if gestures stop</string>
+    <string name="step_tile_done">In Control Center</string>
+    <string name="action_add_tile">Add</string>
+    <string name="tile_add_added">Tile added to Control Center.</string>
+    <string name="tile_add_already">The tile is already in Control Center.</string>
+    <string name="tile_add_dismissed">The tile was left out. Tap Add again, or add it by editing Control Center.</string>
+    <string name="tile_add_refused">This device refused to add the tile (code %1$d). Add it by editing Control Center.</string>
+    <string name="tile_add_failed">Could not ask to add the tile: %1$s. Add it by editing Control Center.</string>
+    <string name="tile_add_unsupported">This Android version cannot offer to add the tile. Add it by editing Control Center.</string>
+
+    <!-- Home. -->
+    <string name="section_features">Features</string>
+    <string name="section_more">More</string>
+    <string name="feature_on">On</string>
+    <string name="feature_off">Off</string>
+    <string name="feature_needs_usage_access">Needs usage access</string>
+    <string name="feature_needs_assistant">Needs Google as assistant</string>
+    <string name="action_navigate_up">Back</string>
+
+    <!-- Practice demo: a phone drawn in the app that the user swipes on. Nothing real runs. -->
+    <string name="demo_title">Try the gestures</string>
+    <string name="demo_row_summary">Practise each swipe on a drawn phone</string>
+    <string name="demo_step_count">Step %1$d of %2$d</string>
+    <string name="demo_phone_description">Practice phone for step %1$d: %2$s</string>
+    <string name="demo_step_back">Back</string>
+    <string name="demo_step_home">Home</string>
+    <string name="demo_step_recents">Recent apps</string>
+    <string name="demo_step_app_list">App list</string>
+    <string name="demo_step_corner">Corner shortcut</string>
+    <string name="demo_step_wait">Swipe and wait</string>
+    <string name="demo_step_long">Long swipe</string>
+    <string name="demo_do_back">Start at the left or right edge of the drawn phone. Swipe in a little, then lift.</string>
+    <string name="demo_do_home">Start at the bottom edge. Swipe up and lift while your finger still moves.</string>
+    <string name="demo_do_recents">Start at the bottom edge. Swipe up past the line, stop, then lift.</string>
+    <string name="demo_do_app_list">Start at the bottom edge. Swipe up a little, then slide right. Lift on any app.</string>
+    <string name="demo_do_corner">Start in a bottom corner. Swipe up and in at a slant. Here it opens notifications.</string>
+    <string name="demo_do_wait">Swipe in from a side edge, then hold still until the name changes. Here it takes a screenshot.</string>
+    <string name="demo_do_long">Swipe in from a side edge, past the line. Here it turns on the torch.</string>
+    <string name="demo_ready">On lift: %1$s</string>
+    <string name="demo_name_app_list">the app list</string>
+    <string name="demo_name_favourites">your favourite apps</string>
+    <string name="demo_hint_other">That was %1$s. Try the swipe above.</string>
+    <string name="demo_hint_recents_home">That was Home. Swipe up, then stop before you lift.</string>
+    <string name="demo_hint_wait_back">That was Back. Hold still a moment before you lift.</string>
+    <string name="demo_hint_long_back">That was Back. Swipe further in before you lift.</string>
+    <string name="demo_hint_favourites">Drag to the right. Left opens your favourite apps.</string>
+    <string name="demo_hint_not_on_edge">Start right at the edge of the drawn phone.</string>
+    <string name="demo_hint_not_in_corner">Start in a bottom corner of the drawn phone.</string>
+    <string name="demo_hint_list_closed">The list closed. Use one finger, and slide sideways, not down.</string>
+    <string name="demo_hint_cancelled">Use one finger only.</string>
+    <string name="demo_hint_pulled_back">You came back to the edge, so nothing ran. Lift further in.</string>
+    <string name="demo_hint_tap">That was a tap. Swipe instead.</string>
+    <string name="demo_hint_short">Too short. Swipe a little further.</string>
+    <string name="demo_hint_wrong_way">Wrong way. Swipe away from the edge.</string>
+    <string name="demo_hint_slow">Too slow. Start moving sooner.</string>
+    <string name="demo_hint_slanted">Too slanted. Swipe straighter.</string>
+    <string name="demo_hint_nothing">That swipe does nothing here. Try the swipe above.</string>
+    <string name="demo_skip">Skip</string>
+    <string name="demo_skip_step">Skip this step</string>
+    <string name="demo_finish_title">All done</string>
+    <string name="demo_finish_body_setup">You know the gestures. Set up NavGesture to use them anywhere on your phone.</string>
+    <string name="demo_finish_body_done">You know the gestures. They work anywhere on your phone.</string>
+    <string name="demo_set_up_now">Set up now</string>
+    <string name="demo_done">Done</string>
+
+    <!-- Live practice: the user swipes the real screen edges; the service reports, nothing runs. -->
+    <string name="practice_row_summary">Practise each swipe on your screen\'s edges</string>
+    <string name="practice_now">Practise now</string>
+    <string name="practice_close">Close</string>
+    <string name="practice_waiting">Getting the edges ready…</string>
+    <string name="practice_paused">Practice paused. Your swipes now do real actions.</string>
+    <string name="practice_does">On your phone this does: %1$s</string>
+    <string name="practice_step_back">Swipe in from the side</string>
+    <string name="practice_step_home">Swipe up from the bottom</string>
+    <string name="practice_step_recents">Swipe up and stop</string>
+    <string name="practice_step_app_list">Swipe up, then slide sideways</string>
+    <string name="practice_step_corner">Swipe from a bottom corner</string>
+    <string name="practice_step_wait">Swipe in and hold</string>
+    <string name="practice_step_long">Long swipe in</string>
+    <string name="practice_do_back">Start at the very edge of the screen, on the %1$s. Swipe in a little, then lift.</string>
+    <string name="practice_do_home">Start at the very bottom of the screen. Swipe up and lift while your finger still moves.</string>
+    <string name="practice_do_recents">Start at the very bottom. Swipe up, stop, then lift.</string>
+    <string name="practice_do_app_list">Start at the very bottom. Swipe up a little, then slide left or right. Lift on any app.</string>
+    <string name="practice_do_corner">Start in the bottom %1$s corner. Swipe up and in at a slant.</string>
+    <string name="practice_do_wait">Start at the %1$s edge. Swipe in, then hold still until it buzzes.</string>
+    <string name="practice_do_long">Start at the %1$s edge. Swipe in far, then lift.</string>
+    <string name="practice_side_left">left</string>
+    <string name="practice_side_right">right</string>
+    <string name="practice_side_both">left or right</string>
+    <string name="practice_result_detected">%1$s detected</string>
+    <string name="practice_result_would_open">Would open %1$s</string>
+    <string name="practice_result_would_run">Would run %1$s</string>
+    <string name="practice_result_circle">Circle to Search detected</string>
+    <string name="practice_hint_list_tap">Now tap any app in the list.</string>
+    <string name="practice_own_back">That was your phone\'s own Back. Start nearer the edge.</string>
+    <string name="practice_try_again">Try again</string>
+
+    <!-- App switching. -->
+    <string name="section_app_switch">App switching</string>
+    <string name="label_edge_app_list">Bottom app switcher</string>
+    <string name="edge_app_list_body">Swipe up from the bottom, then drag right for recent apps or left for favourites. How you pick an app is set by the list style below. Swipe down to close.</string>
+    <string name="edge_app_list_body_swapped">Swipe up from the bottom, then drag left for recent apps or right for favourites. How you pick an app is set by the list style below. Swipe down to close.</string>
+    <string name="label_swap_app_lists">Swap the two lists</string>
+    <string name="label_swap_app_lists_body">Off: drag right for recent apps, left for favourites. On: right for favourites, left for recent apps.</string>
+    <string name="section_list_style">List style</string>
+    <string name="list_style_drag">Drag</string>
+    <string name="list_style_drag_body">Keep your finger down and slide to move the selection. Lift to open the app.</string>
+    <string name="list_style_tap">Tap</string>
+    <string name="list_style_tap_body">A short swipe opens the list, including the current app. It stays open when you lift. Tap an app to open it, or hold or drag it onto the screen for a floating window.</string>
+    <string name="list_style_both">Both</string>
+    <string name="list_style_both_body">Slide to pick and lift to open. Or lift without sliding, and the list stays open for touching.</string>
+    <string name="label_drag_step">Drag step</string>
+    <string name="label_drag_step_body">How far you slide to move to the next app. Larger is calmer.</string>
+    <string name="label_adaptive_speed">Speed-adaptive sliding</string>
+    <string name="label_adaptive_speed_body">Slide slowly to move one app at a time. Slide quickly to jump across many apps, like a laptop trackpad.</string>
+    <string name="section_corner_shortcuts">Corner shortcuts</string>
+    <string name="corner_shortcuts_body">Swipe up and inward from a bottom corner, at a slant, to run its shortcut.</string>
+    <string name="label_left_corner">Bottom-left corner</string>
+    <string name="label_right_corner">Bottom-right corner</string>
+    <string name="corner_none">Nothing</string>
+    <string name="corner_recents_list">Recent apps list</string>
+    <string name="corner_favourites_list">Favourite apps list</string>
+    <string name="corner_notifications">Notifications</string>
+    <string name="corner_quick_settings">Quick settings</string>
+    <string name="corner_screenshot">Screenshot</string>
+    <string name="corner_lock_screen">Lock screen</string>
+    <string name="corner_power_menu">Power menu</string>
+    <string name="corner_split_screen">Split screen</string>
+    <string name="corner_home">Home</string>
+    <string name="corner_recents">Recents</string>
+    <string name="corner_one_ui_7_recents">One UI 7 Recent Apps</string>
+    <string name="corner_previous_app">Previous app</string>
+    <string name="corner_torch">Torch</string>
+    <string name="corner_open_app">Open an app</string>
+    <string name="corner_open_named_app">Open %1$s</string>
+    <string name="corner_section_app_lists">App lists</string>
+    <string name="corner_section_phone_actions">Phone actions</string>
+    <string name="corner_section_far_up_extras">High swipe extras</string>
+    <string name="corner_floating_window">Floating window (current app)</string>
+    <string name="corner_google_assistant">Google Assistant</string>
+    <string name="label_shizuku_floating">Floating windows (Shizuku)</string>
+    <string name="shizuku_status_ready">Ready</string>
+    <string name="shizuku_status_needs_permission">Permission needed</string>
+    <string name="shizuku_status_not_running">Not running</string>
+    <string name="shizuku_ready_body">Ready. Hold an icon in Tap mode or use the high bottom swipe to open apps in a floating window.</string>
+    <string name="shizuku_needs_permission_body">Shizuku is running. Allow access so floating windows can launch reliably on HyperOS.</string>
+    <string name="shizuku_not_running_body">Start Shizuku for the best HyperOS floating window support. Without it, NavGesture falls back to standard Android freeform launch.</string>
+    <string name="toast_floating_failed">Could not open app in a floating window. Check Shizuku and Developer options.</string>
+    <string name="toast_floating_no_app">No active app found. Allow usage access in NavGesture.</string>
+    <string name="toast_assistant_failed">Google Assistant did not start. Check your default digital assistant app.</string>
+    <string name="corner_section_app_shortcuts">App shortcuts</string>
+    <string name="corner_app_shortcuts_body">The actions an app offers when you long-press its icon. Apps that keep a shortcut private, and shortcuts the app adds while running, cannot be shown here.</string>
+    <string name="corner_search_apps">Search apps</string>
+    <string name="corner_app_shortcut_named">%1$s: %2$s</string>
+    <string name="corner_app_shortcut_missing">App shortcut not found</string>
+    <string name="corner_app_missing">App not installed</string>
+    <string name="corner_expanded">Shown</string>
+    <string name="corner_collapsed">Hidden</string>
+    <string name="section_favourite_apps">Favourite apps</string>
+    <string name="section_bank_apps">Bank apps</string>
+    <string name="section_bank_apps_picked">Pause for these apps</string>
+    <string name="bank_apps_intro">Many bank and payment apps refuse to open while an Accessibility app such as NavGesture is on. Pick them here. When one opens, NavGesture gives your phone its own navigation bar back and switches itself off. A few seconds after you leave the app, gestures come back by themselves.</string>
+    <string name="bank_apps_first_open">Some banks check the moment they start. If one still complains, open it again: the pause is already on by then.</string>
+    <string name="bank_apps_empty">None yet. Tick your bank apps below.</string>
+    <string name="label_adb_grant">Permission from a computer</string>
+    <string name="bank_apps_needs_grant">Needed so gestures can switch themselves back on. From a computer, run once: %1$s</string>
+    <string name="bank_apps_needs_usage">Needed to see when you leave a bank app. Nothing leaves your phone.</string>
+    <string name="label_notifications">Notifications</string>
+    <string name="bank_apps_notifications_off">Off: the pause still works, with no notice. The NavGesture tile in Control Center resumes gestures.</string>
+    <string name="action_allow">Allow</string>
+    <string name="bank_apps_summary_needs_grant">Needs the permission from a computer</string>
+    <plurals name="bank_apps_summary">
+        <item quantity="one">Pauses gestures for %1$d app</item>
+        <item quantity="other">Pauses gestures for %1$d apps</item>
+    </plurals>
+    <string name="section_favourites">Favourites</string>
+    <string name="section_all_apps">All apps</string>
+    <string name="apps_no_match">No apps match</string>
+    <string name="favourites_empty">No favourite apps yet. Tick apps below to add them.</string>
+    <string name="favourites_limit">Favourites stop at %1$d, so the tap list can show them all. Remove one to add another.</string>
+    <string name="action_move_up">Move up</string>
+    <string name="action_remove_favourite">Remove from favourites</string>
+    <string name="label_usage_access">Usage access</string>
+    <string name="label_usage_access_missing">Needed to switch apps</string>
+    <string name="action_grant_usage_access">Grant</string>
+    <string name="section_needs">Needs</string>
+    <string name="section_timing">Timing</string>
+    <string name="label_last_problem">Last problem</string>
+
+    <!-- Circle to Search / bottom-middle hold. -->
+    <string name="section_circle_to_search">Circle to Search</string>
+    <string name="label_circle_to_search">Enable bottom hold gesture</string>
+    <string name="section_circle_to_search_body">Hold still on the middle of the bottom edge, as on the system gesture handle.</string>
+    <string name="section_bottom_hold_action">Hold action</string>
+    <string name="bottom_hold_search">Search (Circle to Search)</string>
+    <string name="bottom_hold_search_body">Opens Circle to Search for what is on your screen.</string>
+    <string name="bottom_hold_assistant">Google Assistant</string>
+    <string name="bottom_hold_assistant_body">Turns on Google Assistant when you hold still.</string>
+    <string name="label_circle_to_search_system_timing">Use system delay</string>
+    <string name="label_circle_to_search_hold">Hold time</string>
+    <string name="label_assistant">Google as assistant</string>
+    <string name="assistant_other">Not set</string>
+    <string name="label_circle_to_search_assistant">Needs Google as the default digital assistant app.</string>
+    <string name="action_open_assistant_settings">Assistant settings</string>
+    <string name="toast_circle_to_search_failed">Circle to Search did not start. Check that Google is the default digital assistant app.</string>
+
+    <!-- Gesture settings. -->
+    <string name="section_gestures">Gesture settings</string>
+    <string name="gesture_settings_summary">Touch area %1$d, back swipe %2$d, home swipe %3$d</string>
+    <string name="gesture_back_name">Back</string>
+    <string name="gesture_home_recents_name">Home and Recents</string>
+    <string name="gesture_home_app_list_name">Home and app list</string>
+    <string name="section_edges">Touch area</string>
+    <string name="label_edge_width">Touch area width</string>
+    <string name="label_edge_width_body">How wide the touch area is at the screen edge.</string>
+    <string name="label_side_edge_height">Side edge height</string>
+    <string name="label_side_edge_height_body">How tall the left and right touch areas are.</string>
+    <string name="label_side_edge_trim">Shorten side edges from</string>
+    <string name="label_side_edge_trim_both">Both ends</string>
+    <string name="label_side_edge_trim_top">Top</string>
+    <string name="label_side_edge_trim_bottom">Bottom</string>
+    <string name="side_edge_trim_both_body">Keeps strips centered vertically.</string>
+    <string name="side_edge_trim_top_body">Shortens the top part and keeps the bottom.</string>
+    <string name="side_edge_trim_bottom_body">Shortens the bottom part and keeps the top.</string>
+    <string name="edge_area_width_label">Width</string>
+    <string name="edge_area_height_label">Height</string>
+    <string name="edge_area_adjust">Adjust on screen</string>
+    <string name="edge_area_hint">See the real touch area on this screen.</string>
+    <string name="edge_area_overlay_hint">Drag a strip for width, movable end(s) for height, or use controls above</string>
+    <string name="edge_area_preview_desc">Touch area width %1$d, side height %2$d percent.</string>
+    <string name="action_done">Done</string>
+    <string name="label_left_edge_back">Left edge</string>
+    <string name="label_right_edge_back">Right edge</string>
+    <string name="label_bottom_edge">Bottom edge</string>
+    <string name="section_swipes">Swipes</string>
+    <string name="slot_swipe_in">Swipe in</string>
+    <string name="slot_swipe_far_in">Swipe far in</string>
+    <string name="slot_swipe_in_wait">Swipe in and wait</string>
+    <!-- Picker page titles for one half of a split side edge. -->
+    <string name="slot_top_swipe_in">Top half, swipe in</string>
+    <string name="slot_top_swipe_far_in">Top half, swipe far in</string>
+    <string name="slot_top_swipe_in_wait">Top half, swipe in and wait</string>
+    <string name="slot_bottom_swipe_in">Bottom half, swipe in</string>
+    <string name="slot_bottom_swipe_far_in">Bottom half, swipe far in</string>
+    <string name="slot_bottom_swipe_in_wait">Bottom half, swipe in and wait</string>
+    <string name="label_split_edge">Top and bottom do different things</string>
+    <string name="label_split_edge_body">The top half and the bottom half each get their own swipes.</string>
+    <string name="section_top_half">Top half</string>
+    <string name="section_bottom_half">Bottom half</string>
+    <string name="slot_swipe_up">Swipe up</string>
+    <string name="slot_swipe_up_pause">Swipe up and pause</string>
+    <string name="slot_swipe_up_far">Swipe up past half screen</string>
+    <string name="bottom_far_up_footer">Crossing 50% of the screen height triggers the third bottom swipe, which also offers Floating window (current app) and Google Assistant.</string>
+    <string name="pair_and">%1$s and %2$s</string>
+    <string name="swipe_warning_no_home">No swipe goes Home</string>
+    <string name="swipe_warning_no_back">No swipe goes Back</string>
+    <string name="swipe_warning_way_out">To turn gestures off, use the NavGesture tile in Control Center. The phone\'s own bar comes back.</string>
+    <string name="label_landscape_confirm">Confirm in landscape</string>
+    <string name="label_landscape_confirm_body">Swipe up twice to leave a landscape app</string>
+    <string name="section_distance_and_timing">How far and how long</string>
+    <string name="label_side_distance">Back swipe distance</string>
+    <string name="label_side_distance_body">How far your finger must move before Back works.</string>
+    <string name="label_long_distance">Far swipe distance</string>
+    <string name="label_long_distance_body">How far your finger must move for a far swipe.</string>
+    <string name="label_wait_time">Wait time</string>
+    <string name="label_wait_time_body">How long your finger must stay still for a swipe in and wait.</string>
+    <string name="label_bottom_distance">Home swipe distance</string>
+    <string name="label_bottom_distance_body">How far your finger must move before Home works.</string>
+    <string name="label_recents_line">Recents height</string>
+    <string name="label_recents_line_body">How high you swipe up before Recents opens.</string>
+    <string name="label_maximum_duration">Swipe time limit</string>
+    <string name="label_maximum_duration_body">How long you may take to start a swipe.</string>
+    <string name="section_gesture_bar">Gesture bar</string>
+    <string name="label_hide_gesture_bar">Hide the gesture bar</string>
+    <string name="hide_gesture_bar_body">Switches HyperOS to its own full-screen gestures with the line hidden, and keeps it so if HyperOS resets it.</string>
+    <string name="hide_gesture_bar_needs_grant">Needs a one-time permission. Turn on USB debugging (Security settings) in Developer options, then run from a computer:\n%1$s</string>
+    <string name="hide_gesture_bar_stuck">Still hidden. NavGesture hid the bar, then lost the permission to show it again. It stays hidden even when the gestures are off.</string>
+    <string name="gesture_bar_stuck_title">Bring the bar back yourself</string>
+    <string name="gesture_bar_stuck_body">Open navigation settings, then pick buttons or show the gesture line again.</string>
+    <string name="gesture_bar_stuck_grant">Or give the permission back from a computer:\n%1$s</string>
+    <!-- The copy button under a computer command, here and on Bank apps; Copied also on Troubleshooting. -->
+    <string name="action_copy_command">Copy command</string>
+    <string name="label_copied">Copied</string>
+    <string name="section_feedback">Feedback</string>
+    <string name="label_haptics">Vibrate</string>
+    <string name="value_dp">%1$d</string>
+    <string name="value_seconds">%1$.1f s</string>
+    <string name="value_ms">%1$d ms</string>
+    <string name="value_percent">%1$d%% of screen</string>
+    <string name="action_reset_defaults">Reset to defaults</string>
+    <string name="snackbar_reset">Gesture settings reset</string>
+
+    <!-- The Updates screen title; its strings live in the github build's resources. -->
+    <string name="section_updates">Updates</string>
+
+
+    <!-- Troubleshooting. Local only, never transmitted. -->
+    <string name="section_troubleshooting">Troubleshooting</string>
+    <string name="section_known_fixes">Known fixes</string>
+    <string name="fix_stopped_title">Gestures stopped after an update</string>
+    <string name="fix_stopped_body">Turn the service off and on</string>
+    <string name="fix_greyed_out_title">Switch greyed out</string>
+    <string name="fix_greyed_out_body">Allow restricted settings</string>
+    <string name="action_open">Open</string>
+    <string name="section_this_device">This device</string>
+    <string name="section_last_problems">Last problems</string>
+    <string name="action_refresh_diagnostics">Refresh</string>
+    <string name="action_copy_diagnostics">Copy diagnostics</string>
+    <string name="diag_app_build">App build</string>
+    <string name="diag_android_version">Android version</string>
+    <string name="diag_device">Device</string>
+    <string name="diag_hyperos">HyperOS / MIUI build</string>
+    <string name="diag_navigation_mode">Navigation mode</string>
+    <string name="diag_service_enabled">Service switched on</string>
+    <string name="diag_service_bound">Service bound</string>
+    <string name="diag_service_running">Service running</string>
+    <string name="diag_integration">Navigation integration</string>
+    <string name="diag_last_failure">Last failure</string>
+    <string name="label_last_app_switch_failure">Last app switch problem</string>
+    <string name="diag_last_circle_to_search_failure">Last Circle to Search problem</string>
+    <string name="diag_recorded_failure">Recorded failure</string>
+    <string name="diag_service_history">Service history</string>
+
+    <!-- Accessibility disclosure, required by Google Play. Mirrored in docs/play-store/disclosure.md. -->
+    <string name="disclosure_title">About the Accessibility service</string>
+    <string name="disclosure_intro">NavGesture needs Android\'s Accessibility service to turn edge swipes into Back, Home and Recents. Before you turn it on, here is exactly what it does.</string>
+    <string name="disclosure_reads_title">What it reads</string>
+    <string name="disclosure_reads_body">Only where and when you touch inside thin strips along the left, right and bottom edges of the screen.</string>
+    <string name="disclosure_does_title">What it does with it</string>
+    <string name="disclosure_does_body">It decides whether the touch is a gesture, then performs Back, Home, Recents (Android\'s recent-apps screen), opens NavGesture\'s own app row, or starts Circle to Search. A touch that is not a gesture is passed on to the app underneath, at the same spot.</string>
+    <string name="disclosure_never_title">What it never does</string>
+    <string name="disclosure_never_body">It cannot see what is on your screen or what you type. It does not store your touches, and it does not send them anywhere.</string>
+    <string name="disclosure_agree">Agree</string>
+    <string name="disclosure_not_now">Not now</string>
+    <string name="disclosure_footnote">Agree opens Android\'s Accessibility settings, where you switch NavGesture on. You can switch it off there at any time.</string>
+    <string name="usage_access_explainer">With Usage access, NavGesture reads which apps you opened recently, only to list them in the app row. The list stays on this phone.</string>
+    <string name="diag_none">None</string>
+    <string name="diag_unknown">Unknown</string>
+    <string name="value_yes">Yes</string>
+    <string name="value_no">No</string>
+    <string name="value_android_version">%1$s (API %2$d)</string>
+    <string name="value_navigation_gestural">Gestures</string>
+    <string name="value_navigation_buttons">Buttons</string>
+    <string name="integration_hyperos">HyperOS</string>
+    <string name="integration_generic">Generic Android</string>
+    <string name="diag_local_only">Everything here stays on your device.</string>
+
+    <!-- About. -->
+    <string name="section_about">About</string>
+    <string name="about_version">Version</string>
+    <string name="about_version_summary">Version %1$s</string>
+    <string name="about_source">Source code</string>
+    <string name="value_source" translatable="false">GitHub</string>
+    <string name="diag_license">License</string>
+    <string name="value_license" translatable="false">GPL-3.0-or-later</string>
+    <string name="section_help_feedback">Help and feedback</string>
+    <string name="about_report_bug">Report a bug</string>
+    <string name="about_report_bug_body">Tell us what went wrong, on GitHub</string>
+    <string name="about_request_feature">Request a feature</string>
+    <string name="about_request_feature_body">Suggest an idea, on GitHub</string>
+    <string name="about_email">Email the developer</string>
+    <string name="about_email_body">Questions and feedback by email</string>
+    <string name="email_feedback_subject">NavGesture %1$s feedback</string>
+    <string name="section_credits">Credits</string>
+    <string name="credits_summary">HyperGesture and others</string>
+    <string name="credit_hypergesture" translatable="false">HyperGesture</string>
+    <string name="credit_hypergesture_body">By Henrique Almeida. NavGesture is built on it.</string>
+    <string name="url_hypergesture" translatable="false">https://github.com/h3nc4/HyperGesture</string>
+    <string name="credit_victor" translatable="false">Victor Eduardo</string>
+    <string name="credit_victor_body">Circle to Search, Control Center tile</string>
+    <string name="credit_cts" translatable="false">MiCTS, CTSLauncher</string>
+    <string name="credit_cts_body">How Circle to Search is started</string>
+    <string name="url_source" translatable="false">https://github.com/vijayyaso/NavGesture</string>
+    <string name="url_report_bug" translatable="false">https://github.com/vijayyaso/NavGesture/issues/new?labels=bug&amp;title=%5BBug%5D%20</string>
+    <string name="url_request_feature" translatable="false">https://github.com/vijayyaso/NavGesture/issues/new?labels=enhancement&amp;title=%5BFeature%5D%20</string>
+    <string name="value_email" translatable="false">vijayyaso7@gmail.com</string>
+    <string name="url_license" translatable="false">https://github.com/vijayyaso/NavGesture/blob/main/LICENSE</string>
+    <string name="switcher_loading">Loading apps…</string>
+    <string name="switcher_no_recents">No recent apps. Allow usage access in NavGesture.</string>
+    <string name="switcher_no_favourites">No favourite apps yet. Pick them in NavGesture.</string>
+    <string name="switcher_drop_floating">Release to float</string>
+    <string name="recents_shizuku_required">Start Shizuku and grant NavGesture permission to use One UI Recent Apps.</string>
+    <string name="recents_native_snapshot_denied">Android blocked native app previews for Shizuku. No screenshot fallback is used.</string>
+    <string name="recents_close_all">Close all</string>
+    <string name="recents_app_info">App info</string>
+    <string name="recents_floating_window">Floating window</string>
+    <string name="recents_split_screen">Split screen</string>
+    <string name="recents_lock">Lock</string>
+    <string name="recents_unlock">Unlock</string>
+    <string name="recents_locked_desc">Locked</string>
+
+    <!-- Permission wizard. -->
+    <string name="wizard_title">Permission wizard</string>
+    <string name="wizard_row_summary">Grant all permissions step by step</string>
+    <string name="wizard_heading">Set up NavGesture</string>
+    <string name="wizard_subheading">Grant these once so edge gestures, app switching, and floating windows work smoothly.</string>
+    <string name="wizard_progress">%1$d of %2$d ready</string>
+    <string name="wizard_section_essential">Essential permissions</string>
+    <string name="wizard_section_optional">Recommended</string>
+    <string name="wizard_usage_body">Needed for app switching, Previous app, and Recent apps fallback.</string>
+    <string name="wizard_usage_done">Allowed</string>
+    <string name="wizard_shizuku_title">Shizuku permission</string>
+    <string name="wizard_shizuku_ready">Connected and allowed</string>
+    <string name="wizard_shizuku_needs_permission">Shizuku is running. Allow access for HyperOS floating windows and One UI 7 Recent Apps.</string>
+    <string name="wizard_shizuku_not_running">Start Shizuku first if you want native HyperOS floating windows and full task history.</string>
+    <string name="wizard_shizuku_not_installed">Optional. Install and start Shizuku for native HyperOS floating windows and full task history.</string>
+    <string name="wizard_open_shizuku">Open Shizuku</string>
+    <string name="wizard_continue">Continue to app</string>
+    <string name="wizard_skip">Skip for now</string>
+    <string name="chip_optional">Optional</string>
+</resources>
