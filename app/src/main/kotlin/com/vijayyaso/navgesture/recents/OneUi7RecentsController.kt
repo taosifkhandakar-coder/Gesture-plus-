@@ -277,16 +277,67 @@ internal class OneUi7RecentsController(
                 }.getOrDefault(emptyList())
             }
 
-            lastLoadedTasks = tasks
             openedFromTaskId = foregroundTask?.taskId?.takeIf { it >= 0 } ?: -1
+
+            // Capture the app that was actually foregrounded BEFORE launching RecentsHostActivity.
+            // Android 17's takeTaskSnapshot(taskId, updateCache=false) only captures visible tasks;
+            // after showHost(), the previous app is no longer visible and a fresh snapshot may
+            // legitimately return null. This early capture closes that lifecycle race.
+            val foregroundTaskId = foregroundTask
+                ?.takeIf { !it.isHomeOrSystem && it.taskId >= 0 }
+                ?.taskId
+            if (foregroundTaskId != null) {
+                val foregroundRecord = tasks.firstOrNull { it.taskId == foregroundTaskId }
+                if (foregroundRecord != null) {
+                    val foregroundPreview = withContext(Dispatchers.IO) {
+                        runCatching {
+                            val nativeSnapshot = ShizukuManager.getTaskSnapshotBytes(
+                                service,
+                                foregroundTaskId,
+                                highRes = true,
+                            ) ?: return@runCatching null
+                            previewCache.decodeJpegBytes(nativeSnapshot.jpegBytes)
+                        }.onFailure {
+                            FailureLog.record(service, "OneUi7Recents.foregroundPreCapture", it)
+                        }.getOrNull()
+                    }
+                    if (foregroundPreview != null) {
+                        previewCache.putTaskSnapshot(foregroundRecord.cacheKey, foregroundPreview)
+                        Log.i(
+                            TAG,
+                            "RECENTS_FOREGROUND_NATIVE_PRECAPTURE_OK task=$foregroundTaskId " +
+                                "pkg=${foregroundRecord.packageName}",
+                        )
+                    } else {
+                        val reason = ShizukuManager.getLastTaskSnapshotFailure()
+                        Log.w(
+                            TAG,
+                            "RECENTS_FOREGROUND_NATIVE_PRECAPTURE_MISSED task=$foregroundTaskId " +
+                                "pkg=${foregroundRecord.packageName} reason=${reason ?: "no native snapshot returned"}",
+                        )
+                    }
+                } else {
+                    Log.w(
+                        TAG,
+                        "RECENTS_FOREGROUND_NATIVE_PRECAPTURE_SKIPPED task=$foregroundTaskId " +
+                            "reason=foreground task not present in recent task list",
+                    )
+                }
+            }
+
+            // Attach any preview captured above before the first frame of the Recents UI is drawn.
+            val tasksWithPreviews = tasks.map { record ->
+                record.copy(preview = previewCache.get(record))
+            }
+            lastLoadedTasks = tasksWithPreviews
 
             Log.i(
                 TAG,
-                "ONEUI7_RECENTS_OPEN count=${tasks.size} fg=${foregroundTask?.packageName} " +
-                    "taskSnapshotSource=native-only",
+                "ONEUI7_RECENTS_OPEN count=${tasksWithPreviews.size} fg=${foregroundTask?.packageName} " +
+                    "preCapturedTask=$foregroundTaskId taskSnapshotSource=native-only",
             )
-            showHost(tasks)
-            loadNativeSnapshotsAsync(tasks)
+            showHost(tasksWithPreviews)
+            loadNativeSnapshotsAsync(tasksWithPreviews, skipTaskId = foregroundTaskId)
         }
     }
 
@@ -314,7 +365,7 @@ internal class OneUi7RecentsController(
         }
     }
 
-    private fun loadNativeSnapshotsAsync(tasks: List<RecentTaskRecord>) {
+    private fun loadNativeSnapshotsAsync(tasks: List<RecentTaskRecord>, skipTaskId: Int? = null) {
         if (tasks.isEmpty() || ShizukuManager.refreshStatus() != ShizukuStatus.READY) return
         snapshotJob?.cancel()
         snapshotJob = scope.launch(Dispatchers.IO) {
@@ -323,7 +374,7 @@ internal class OneUi7RecentsController(
             delay(TASK_SNAPSHOT_SETTLE_MS)
             var snapshotMessageShown = false
             for ((index, record) in tasks.withIndex()) {
-                if (record.taskId < 0) continue
+                if (record.taskId < 0 || record.taskId == skipTaskId) continue
                 val highRes = index < VISIBLE_PRIORITY_COUNT
                 val snapshot = ShizukuManager.getTaskSnapshotBytes(service, record.taskId, highRes = highRes)
                 if (snapshot == null) {

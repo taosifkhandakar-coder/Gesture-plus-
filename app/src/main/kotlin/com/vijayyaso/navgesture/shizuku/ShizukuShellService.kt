@@ -204,9 +204,10 @@ class ShizukuShellService() : IShellUserService.Stub() {
     /**
      * Fetches an Android-native Recents preview for [taskId].
      *
-     * WindowManager.snapshotTaskForRecents() is tried first, followed by ActivityTaskManager's
-     * cached getTaskSnapshot() and explicit takeTaskSnapshot() paths. All three return Android
-     * TaskSnapshot content and remain subject to READ_FRAME_BUFFER and system snapshot policy.
+     * ActivityTaskManager.takeTaskSnapshot(updateCache=false) is tried first for a currently
+     * visible task, followed by WindowManager.snapshotTaskForRecents() and the cached
+     * ActivityTaskManager.getTaskSnapshot() path for background tasks. Every route returns
+     * Android TaskSnapshot content and remains subject to READ_FRAME_BUFFER and system policy.
      * No display screenshot, MediaProjection, Accessibility capture, or generated placeholder is used.
      */
     @SuppressLint("PrivateApi")
@@ -217,9 +218,39 @@ class ShizukuShellService() : IShellUserService.Stub() {
         var stage = "resolve_window_manager"
         val attempts = mutableListOf<String>()
         return try {
-            // First use WindowManager's own Recents snapshot path. It returns a Bitmap directly.
+            val atm = resolveActivityTaskManager()
+                ?: return snapshotFailureBundle("ActivityTaskManager unavailable")
+
+            // FIRST: ask Android for a fresh real-content snapshot. This is particularly
+            // important for the app currently in the foreground: takeTaskSnapshot() requires
+            // task.isVisible(), so callers must request it before launching their Recents UI.
+            stage = "takeTaskSnapshot_visible_task"
+            val freshTaskSnapshot = invokeTakeTaskSnapshot(atm, taskId)
+            if (freshTaskSnapshot != null) {
+                val freshJpeg = encodeTaskSnapshotToJpeg(freshTaskSnapshot, highRes)
+                if (freshJpeg != null) {
+                    Log.d(TAG, "takeTaskSnapshot($taskId, updateCache=false) returned a usable native preview")
+                    val orientation = invokeNoArg(freshTaskSnapshot, "getOrientation") as? Int ?: 0
+                    val rotation = invokeNoArg(freshTaskSnapshot, "getRotation") as? Int ?: 0
+                    return snapshotBundle(freshJpeg, orientation, rotation)
+                }
+                attempts += "takeTaskSnapshot returned a TaskSnapshot but its HardwareBuffer could not be encoded"
+            } else {
+                attempts += "takeTaskSnapshot returned null (task may not be visible) or is unavailable"
+            }
+
+            // SECOND: use WindowManager's native Recents snapshot entry point. It may be able
+            // to return a snapshot for tasks which have already transitioned to the background.
             stage = "snapshotTaskForRecents"
-            val freshBitmap = invokeSnapshotTaskForRecents(taskId)
+            val freshBitmap = try {
+                invokeSnapshotTaskForRecents(taskId)
+            } catch (throwable: Throwable) {
+                val root = unwrapSnapshotFailure(throwable)
+                if (root is SecurityException) throw root
+                attempts += "snapshotTaskForRecents failed: ${root.javaClass.simpleName}: ${root.message ?: "no detail"}"
+                Log.w(TAG, "snapshotTaskForRecents($taskId) failed", root)
+                null
+            }
             if (freshBitmap != null) {
                 stage = "encode_snapshotTaskForRecents_bitmap"
                 val freshJpeg = encodeBitmapToJpeg(freshBitmap, highRes)
@@ -228,15 +259,12 @@ class ShizukuShellService() : IShellUserService.Stub() {
                     return snapshotBundle(freshJpeg)
                 }
                 attempts += "snapshotTaskForRecents returned a Bitmap but JPEG encoding failed"
-            } else {
+            } else if (attempts.none { it.startsWith("snapshotTaskForRecents failed") }) {
                 attempts += "snapshotTaskForRecents returned null or is unavailable"
             }
 
-            val atm = resolveActivityTaskManager()
-                ?: return snapshotFailureBundle("${attempts.joinToString("; ")}; ActivityTaskManager unavailable")
-
-            // Then read the Android-owned cached TaskSnapshot (including disk-restored snapshots).
-            stage = "getTaskSnapshot"
+            // THIRD: read Android's own cached TaskSnapshot, including disk-restored snapshots.
+            stage = "getTaskSnapshot_cached"
             val cachedSnapshot = invokeGetTaskSnapshot(atm, taskId, isLowRes = !highRes)
             if (cachedSnapshot != null) {
                 val cachedJpeg = encodeTaskSnapshotToJpeg(cachedSnapshot, highRes)
@@ -249,23 +277,6 @@ class ShizukuShellService() : IShellUserService.Stub() {
                 attempts += "getTaskSnapshot returned an object but its HardwareBuffer could not be encoded"
             } else {
                 attempts += "getTaskSnapshot returned null or no compatible method was available"
-            }
-
-            // Android 17 exposes takeTaskSnapshot(taskId, updateCache). This explicitly requests
-            // a fresh TaskSnapshot; updateCache=false asks AOSP for real content without persisting it.
-            stage = "takeTaskSnapshot"
-            val freshTaskSnapshot = invokeTakeTaskSnapshot(atm, taskId)
-            if (freshTaskSnapshot != null) {
-                val freshJpeg = encodeTaskSnapshotToJpeg(freshTaskSnapshot, highRes)
-                if (freshJpeg != null) {
-                    Log.d(TAG, "takeTaskSnapshot($taskId) returned a usable native preview")
-                    val orientation = invokeNoArg(freshTaskSnapshot, "getOrientation") as? Int ?: 0
-                    val rotation = invokeNoArg(freshTaskSnapshot, "getRotation") as? Int ?: 0
-                    return snapshotBundle(freshJpeg, orientation, rotation)
-                }
-                attempts += "takeTaskSnapshot returned an object but its HardwareBuffer could not be encoded"
-            } else {
-                attempts += "takeTaskSnapshot returned null or no compatible method was available"
             }
 
             val detail = attempts.joinToString("; ").take(MAX_FAILURE_DETAIL_CHARS)
@@ -729,9 +740,10 @@ class ShizukuShellService() : IShellUserService.Stub() {
                 it.parameterTypes[1] == Boolean::class.javaPrimitiveType
         }
         if (twoArg != null) {
-            // updateCache=false requests a real-content snapshot without updating the persisted cache.
+            // updateCache=false requests a fresh real-content snapshot without persisting it.
+            // Do not retry with updateCache=true: that path may be replaced by an app-theme
+            // snapshot on builds where Recents policy disallows capturing real app content.
             invokeSnapshotMethod(atm, twoArg, taskId, false)?.let { return it }
-            invokeSnapshotMethod(atm, twoArg, taskId, true)?.let { return it }
         }
         val oneArg = methods.firstOrNull {
             it.parameterTypes.size == 1 && it.parameterTypes[0] == Int::class.javaPrimitiveType
